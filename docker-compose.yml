@@ -1,0 +1,37 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=postgresql://flashuser:flashpass@db:5432/flashsale
+      - REDIS_URL=redis://redis:6379
+      - NODE_ENV=production
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  db:
+    image: postgres:15-alpine
+    shm_size: 1gb
+    environment:
+      - POSTGRES_USER=flashuser
+      - POSTGRES_PASSWORD=flashpass
+      - POSTGRES_DB=flashsale
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flashuser -d flashsale"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - ./src/db/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5

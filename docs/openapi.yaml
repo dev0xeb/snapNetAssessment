@@ -1,0 +1,94 @@
+openapi: 3.0.0
+info:
+  title: FlashSale API
+  version: 1.0.0
+  description: High-concurrency multi-tenant Flash Sale system.
+servers:
+  - url: http://localhost:3000/api
+paths:
+  /products:
+    get:
+      summary: List products
+      headers:
+        X-Tenant-ID:
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: List of products
+    post:
+      summary: Create product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sku: { type: string }
+                name: { type: string }
+                price: { type: integer, description: "Cents" }
+                stock: { type: integer }
+      responses:
+        '201':
+          description: Created
+  /campaigns:
+    post:
+      summary: Create campaign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                product_id: { type: string, format: uuid }
+                start_time: { type: string, format: date-time }
+                end_time: { type: string, format: date-time }
+                max_per_user: { type: integer }
+      responses:
+        '201':
+          description: Created
+  /orders:
+    get:
+      summary: List orders
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: start_date
+          in: query
+          schema: { type: string, format: date-time }
+        - name: end_date
+          in: query
+          schema: { type: string, format: date-time }
+        - name: cursor
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Paginated orders
+    post:
+      summary: Place order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                campaign_id: { type: string, format: uuid }
+                user_id: { type: string, format: uuid }
+                idempotency_key: { type: string }
+      responses:
+        '200':
+          description: Order confirmed
+        '400':
+          description: Rejected (Out of stock, etc.)
+components:
+  securitySchemes:
+    TenantHeader:
+      type: apiKey
+      in: header
+      name: X-Tenant-ID
